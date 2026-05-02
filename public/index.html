@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avatar AI Studio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--accent:#6C63FF;--bg:#0f0f1a;--bg2:#1a1a2e;--bg3:#16213e;--card:#1e1e35;--border:#2a2a45;--txt:#e8e8f0;--txt2:#8888aa;--green:#22c55e;--red:#ef4444}
+body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--txt);background:var(--bg);min-height:100vh;direction:rtl}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.logo{font-size:18px;font-weight:700}.logo em{color:var(--accent);font-style:normal}
+.lang-btns{display:flex;gap:4px}
+.lang-btn{padding:4px 11px;border-radius:6px;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:12px;color:var(--txt2);font-family:inherit}
+.lang-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.main{display:flex;height:calc(100vh - 56px)}
+.sidebar{width:220px;background:var(--bg2);border-left:1px solid var(--border);overflow-y:auto;flex-shrink:0}
+.panel{padding:12px;border-bottom:1px solid var(--border)}
+.panel-title{font-size:10px;font-weight:600;color:var(--txt2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.av-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.av-card{border-radius:7px;overflow:hidden;cursor:pointer;border:2px solid transparent;aspect-ratio:3/4;position:relative;background:var(--bg3)}
+.av-card img{width:100%;height:100%;object-fit:cover;display:block}
+.av-card.sel{border-color:var(--accent)}
+.av-name{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.65);font-size:8px;color:#fff;padding:2px 4px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint{text-align:center;padding:16px 8px;font-size:11px;color:var(--txt2);grid-column:span 3}
+.sel-input{width:100%;font-size:12px;padding:6px 9px;border-radius:7px;border:1px solid var(--border);background:var(--bg3);color:var(--txt);font-family:inherit}
+.bg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.bg-sw{aspect-ratio:16/9;border-radius:5px;cursor:pointer;border:2px solid transparent;background-size:cover;background-position:center}
+.bg-sw.sel{border-color:var(--accent)}
+.upload-lbl{display:block;width:100%;text-align:center;padding:5px;border:1px dashed var(--border);border-radius:6px;font-size:10px;color:var(--txt2);cursor:pointer;margin-top:6px}
+input[type=file]{display:none}
+.canvas{flex:1;display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--bg);overflow-y:auto}
+.preview{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background:#050510;border:1px solid var(--border);flex-shrink:0}
+.prev-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.7}
+.prev-av{position:absolute;bottom:0;left:50%;transform:translateX(-50%);height:90%;object-fit:contain;filter:drop-shadow(0 8px 32px rgba(108,99,255,.4))}
+.prev-badge{position:absolute;top:10px;right:10px;background:rgba(108,99,255,.8);color:#fff;font-size:10px;padding:4px 10px;border-radius:6px;display:none}
+.no-av{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px}
+.waveform{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;opacity:0;transition:opacity .3s}
+.waveform.on{opacity:1}
+.waveform span{width:3px;border-radius:2px;background:var(--accent);animation:wv .9s ease-in-out infinite}
+.waveform span:nth-child(1){height:6px}.waveform span:nth-child(2){height:14px;animation-delay:.1s}.waveform span:nth-child(3){height:22px;animation-delay:.2s}.waveform span:nth-child(4){height:10px;animation-delay:.15s}.waveform span:nth-child(5){height:18px;animation-delay:.25s}.waveform span:nth-child(6){height:8px;animation-delay:.05s}
+@keyframes wv{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1.6)}}
+.prog-wrap{display:none;flex-direction:column;gap:5px}.prog-wrap.show{display:flex}
+.prog-bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),#a78bfa);width:0%;transition:width .6s ease}
+.prog-lbl{font-size:11px;color:var(--txt2)}
+.err-box{background:#2a1a1a;border:1px solid var(--red);border-radius:8px;padding:10px 14px;font-size:12px;color:#fca5a5;display:none;line-height:1.6}.err-box.show{display:block}
+.vid-result{display:none;border-radius:12px;overflow:hidden;border:1px solid var(--accent)}.vid-result.show{display:block}
+video{width:100%;display:block}
+.vid-actions{display:flex;gap:8px;padding:8px}
+.dl-btn{flex:1;padding:9px;background:var(--green);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.new-btn{padding:9px 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:transparent;color:var(--txt);cursor:pointer;font-family:inherit}
+.script-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.script-top{display:flex;align-items:center;justify-content:space-between}
+.script-lbl{font-size:13px;font-weight:600}
+.ai-btn{padding:6px 14px;background:var(--accent);color:#fff;border:none;border-radius:7px;font-size:12px;cursor:pointer;font-family:inherit}
+.ai-btn:disabled{opacity:.5;cursor:not-allowed}
+textarea{width:100%;min-height:80px;resize:vertical;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:13px;color:var(--txt);background:var(--bg3);font-family:inherit;line-height:1.7}
+textarea:focus{outline:none;border-color:var(--accent)}
+.opts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.opts label{font-size:11px;color:var(--txt2)}
+.opts select{font-size:12px;padding:5px 9px;border-radius:7px;border:1px solid var(--border);background:var(--bg3);color:var(--txt);font-family:inherit}
+.bottom{display:flex;gap:10px;padding:14px 20px;background:var(--bg2);border-top:1px solid var(--border)}
+.gen-btn{flex:1;padding:11px 20px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.gen-btn:disabled{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">Avatar<em>AI</em> Studio</div>
+  <div class="lang-btns">
+    <button class="lang-btn active" onclick="setLang('he')">עברית</button>
+    <button class="lang-btn" onclick="setLang('ar')">عربية</button>
+    <button class="lang-btn" onclick="setLang('en')">English</button>
+  </div>
+</div>
+<div class="main">
+  <div class="sidebar">
+    <div class="panel">
+      <div class="panel-title" id="lbl-av">אווטארים</div>
+      <div class="av-grid" id="av-grid"><div class="hint" id="av-hint">טוען...</div></div>
+      <button onclick="loadMore()" id="load-more" style="display:none;width:100%;margin-top:6px;padding:5px;border:1px dashed var(--border);border-radius:6px;background:transparent;cursor:pointer;font-size:10px;color:var(--txt2);font-family:inherit">טען עוד</button>
+    </div>
+    <div class="panel">
+      <div class="panel-title" id="lbl-voice">קול</div>
+      <select class="sel-input" id="voice-sel"></select>
+    </div>
+    <div class="panel">
+      <div class="panel-title" id="lbl-bg">רקע</div>
+      <div class="bg-grid" id="bg-grid"></div>
+      <label class="upload-lbl" for="bg-file" id="lbl-upload">+ העלה תמונה</label>
+      <input type="file" id="bg-file" accept="image/*" onchange="uploadBg(this)">
+    </div>
+  </div>
+  <div class="canvas">
+    <div class="preview">
+      <div class="prev-bg" id="prev-bg"></div>
+      <div class="no-av" id="no-av"><div style="font-size:40px;opacity:.2">👤</div><div style="font-size:12px;color:var(--txt2)" id="lbl-noav">בחר אווטאר</div></div>
+      <img class="prev-av" id="prev-av" src="" style="display:none" alt="">
+      <div class="prev-badge" id="prev-badge"></div>
+      <div class="waveform" id="waveform"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+    <div class="prog-wrap" id="prog-wrap"><div class="prog-bar"><div class="prog-fill" id="prog-fill"></div></div><div class="prog-lbl" id="prog-lbl"></div></div>
+    <div class="err-box" id="err-box"></div>
+    <div class="vid-result" id="vid-result">
+      <video id="vid" controls></video>
+      <div class="vid-actions">
+        <button class="dl-btn" onclick="dlVid()" id="lbl-dl">הורד MP4</button>
+        <button class="new-btn" onclick="resetVid()" id="lbl-new">סרטון חדש</button>
+      </div>
+    </div>
+    <div class="script-box">
+      <div class="script-top">
+        <span class="script-lbl" id="lbl-script">תסריט האווטאר</span>
+        <button class="ai-btn" onclick="aiWrite()" id="ai-btn">✨ <span id="lbl-aibtn">AI כותב</span></button>
+      </div>
+      <textarea id="ta" rows="4" placeholder="כתוב את הטקסט שהאווטאר ידבר..."></textarea>
+      <div class="opts">
+        <label id="lbl-biz">עסק:</label><select id="biz-sel"></select>
+        <label id="lbl-tone">טון:</label><select id="tone-sel"></select>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="bottom">
+  <button class="gen-btn" onclick="genVideo()" id="gen-btn">🎬 <span id="lbl-gen">צור סרטון עם האווטאר</span></button>
+</div>
+<script>
+const L={he:{av:'אווטארים',voice:'קול',bg:'רקע',upload:'+ העלה תמונה',script:'תסריט האווטאר',aibtn:'AI כותב',gen:'צור סרטון עם האווטאר',biz:'עסק:',tone:'טון:',noav:'בחר אווטאר',dl:'הורד MP4',newvid:'סרטון חדש',generating:'יוצר סרטון...',polling:'מעבד',done:'הסרטון מוכן!',err:'שגיאה',writing:'כותב...',bizList:['נדל"ן','מסעדה','קליניקה','חינוך','אופנה','טכנולוגיה','כושר','משפטים','בנייה','פיננסים'],toneList:['מקצועי','ידידותי','שכנועי','מרגיע','נלהב'],voiceList:[{id:'2d5b0e6cf36f460aa7fc47e3eee4ba54',l:'עברית - נקבה'},{id:'a6073350e4a14202a08a0a8e2d2f0f05',l:'אנגלית - זכר'}],bgL:['משרד','מטבח','קליניקה','כיתה','חנות','טבע','סטודיו','לילה']},ar:{av:'الصور الرمزية',voice:'الصوت',bg:'الخلفية',upload:'+ رفع صورة',script:'نص الشخصية',aibtn:'AI يكتب',gen:'إنشاء فيديو',biz:'المجال:',tone:'النبرة:',noav:'اختر صورة رمزية',dl:'تحميل MP4',newvid:'فيديو جديد',generating:'جارٍ الإنشاء...',polling:'معالجة',done:'الفيديو جاهز!',err:'خطأ',writing:'جارٍ الكتابة...',bizList:['عقارات','مطعم','عيادة','تعليم','أزياء','تكنولوجيا','لياقة','قانون','بناء','مالية'],toneList:['احترافي','ودي','مقنع','هادئ','متحمس'],voiceList:[{id:'2d5b0e6cf36f460aa7fc47e3eee4ba54',l:'عربية - أنثى'},{id:'a6073350e4a14202a08a0a8e2d2f0f05',l:'إنجليزي - ذكر'}],bgL:['مكتب','مطبخ','عيادة','فصل','متجر','طبيعة','استوديو','ليل']},en:{av:'Avatars',voice:'Voice',bg:'Background',upload:'+ Upload Image',script:'Avatar Script',aibtn:'AI Write',gen:'Generate Avatar Video',biz:'Business:',tone:'Tone:',noav:'Select avatar',dl:'Download MP4',newvid:'New Video',generating:'Generating...',polling:'Processing',done:'Video ready!',err:'Error',writing:'Writing...',bizList:['Real Estate','Restaurant','Clinic','Education','Fashion','Tech','Fitness','Legal','Construction','Finance'],toneList:['Professional','Friendly','Persuasive','Calm','Enthusiastic'],voiceList:[{id:'a6073350e4a14202a08a0a8e2d2f0f05',l:'English - Male'},{id:'1bd001e7e50f421d891986aad5158bc8',l:'English - Female'}],bgL:['Office','Kitchen','Clinic','Classroom','Store','Nature','Studio','Night']}};
+const BGS=['https://images.pexels.com/photos/1170412/pexels-photo-1170412.jpeg?w=600','https://images.pexels.com/photos/260922/pexels-photo-260922.jpeg?w=600','https://images.pexels.com/photos/263402/pexels-photo-263402.jpeg?w=600','https://images.pexels.com/photos/256395/pexels-photo-256395.jpeg?w=600','https://images.pexels.com/photos/1488316/pexels-photo-1488316.jpeg?w=600','https://images.pexels.com/photos/775219/pexels-photo-775219.jpeg?w=600','https://images.pexels.com/photos/65623/pexels-photo-65623.jpeg?w=600','https://images.pexels.com/photos/1486785/pexels-photo-1486785.jpeg?w=600'];
+let lang='he',avatars=[],selAv=null,selBg=0,customBg=null,videoUrl=null,avPage=0;
+const t=k=>L[lang][k]||k;
+function setLang(l){lang=l;document.querySelectorAll('.lang-btn').forEach((b,i)=>b.classList.toggle('active',['he','ar','en'][i]===l));document.body.setAttribute('dir',l==='en'?'ltr':'rtl');applyLabels();buildBiz();buildTone();buildVoices();buildBgs();}
+function applyLabels(){const m={'lbl-av':'av','lbl-voice':'voice','lbl-bg':'bg','lbl-upload':'upload','lbl-script':'script','lbl-aibtn':'aibtn','lbl-gen':'gen','lbl-biz':'biz','lbl-tone':'tone','lbl-noav':'noav','lbl-dl':'dl','lbl-new':'newvid'};for(const[id,k]of Object.entries(m)){const e=document.getElementById(id);if(e)e.textContent=t(k);}}
+function buildBiz(){document.getElementById('biz-sel').innerHTML=L[lang].bizList.map((b,i)=>`<option value="${i}">${b}</option>`).join('');}
+function buildTone(){document.getElementById('tone-sel').innerHTML=L[lang].toneList.map((t,i)=>`<option value="${i}">${t}</option>`).join('');}
+function buildVoices(){document.getElementById('voice-sel').innerHTML=L[lang].voiceList.map(v=>`<option value="${v.id}">${v.l}</option>`).join('');}
+function buildBgs(){const g=document.getElementById('bg-grid');g.innerHTML='';BGS.forEach((url,i)=>{const d=document.createElement('div');d.className='bg-sw'+(i===selBg&&!customBg?' sel':'');d.style.backgroundImage=`url('${url}')`;d.onclick=()=>{selBg=i;customBg=null;buildBgs();updBg();};g.appendChild(d);});}
+function updBg(){document.getElementById('prev-bg').style.backgroundImage=customBg?`url('${customBg}')`:`url('${BGS[selBg]}')`;} 
+function uploadBg(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{customBg=e.target.result;selBg=-1;buildBgs();updBg();};r.readAsDataURL(f);}
+async function loadAvatars(){try{const r=await fetch('/api/avatars');const data=await r.json();avatars=(data.data&&data.data.avatars)||[];avPage=1;renderAvatars();document.getElementById('load-more').style.display=avatars.length>=20?'block':'none';}catch(e){document.getElementById('av-hint').textContent='שגיאה: '+e.message;}}
+async function loadMore(){try{const r=await fetch('/api/avatars?page='+avPage);const data=await r.json();const more=(data.data&&data.data.avatars)||[];avatars=[...avatars,...more];avPage++;renderAvatars();if(more.length<20)document.getElementById('load-more').style.display='none';}catch(e){}}
+function renderAvatars(){const g=document.getElementById('av-grid');g.innerHTML='';avatars.forEach(av=>{const d=document.createElement('div');d.className='av-card'+(selAv&&selAv.avatar_id===av.avatar_id?' sel':'');const thumb=av.preview_image_url||av.preview_url||'';d.innerHTML=`<img src="${thumb}" alt="${av.avatar_name||''}" loading="lazy"><div class="av-name">${av.avatar_name||'Avatar'}</div>`;d.onclick=()=>selAvatar(av);g.appendChild(d);});}
+function selAvatar(av){selAv=av;renderAvatars();const img=document.getElementById('prev-av');img.src=av.preview_image_url||av.preview_url||'';img.style.display='block';document.getElementById('no-av').style.display='none';const b=document.getElementById('prev-badge');b.style.display='block';b.textContent=av.avatar_name||'Avatar';}
+async function aiWrite(){const biz=L[lang].bizList[document.getElementById('biz-sel').value];const tone=L[lang].toneList[document.getElementById('tone-sel').value];const prompts={he:`כתוב תסריט קצר וטבעי של 3-5 משפטים לאווטאר שמציג עסק בתחום: ${biz}. טון: ${tone}. רק הטקסט.`,ar:`اكتب نصاً طبيعياً من 3-5 جمل لـ${biz} بنبرة ${tone}. النص فقط.`,en:`Write a natural 3-5 sentence script for a ${biz} business. Tone: ${tone}. Just the text.`};const btn=document.getElementById('ai-btn');btn.disabled=true;document.getElementById('lbl-aibtn').textContent=t('writing');try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:250,messages:[{role:'user',content:prompts[lang]}]})});const data=await r.json();document.getElementById('ta').value=data.content.map(c=>c.text||'').join('').trim();}catch(e){showErr(t('err')+': '+e.message);}btn.disabled=false;document.getElementById('lbl-aibtn').textContent=t('aibtn');}
+async function genVideo(){if(!selAv){showErr(t('noav'));return;}const script=document.getElementById('ta').value.trim();if(!script){showErr('כתוב טקסט תחילה');return;}const voiceId=document.getElementById('voice-sel').value;const btn=document.getElementById('gen-btn');btn.disabled=true;showErr('');document.getElementById('vid-result').classList.remove('show');document.getElementById('waveform').classList.add('on');showProg(t('generating'),5);try{const body={video_inputs:[{character:{type:'avatar',avatar_id:selAv.avatar_id,scale:1.0},voice:{type:'text',input_text:script,voice_id:voiceId,speed:1.0},background:{type:'image',url:BGS[selBg]}}],dimension:{width:1280,height:720}};const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();if(data.error)throw new Error(JSON.stringify(data.error));if(!data.data||!data.data.video_id)throw new Error('No video_id');showProg(t('polling'),15);await pollVideo(data.data.video_id);}catch(e){showErr(t('err')+': '+e.message);btn.disabled=false;document.getElementById('waveform').classList.remove('on');hideProg();}}
+async function pollVideo(videoId){let prog=15;for(let i=0;i<80;i++){await sleep(5000);prog=Math.min(92,prog+1);showProg(t('polling')+' '+Math.round(prog)+'%',prog);try{const r=await fetch('/api/status/'+videoId);const data=await r.json();const st=data.data&&data.data.status;if(st==='completed'){videoUrl=data.data.video_url;showProg(t('done'),100);document.getElementById('vid').src=videoUrl;document.getElementById('vid-result').classList.add('show');document.getElementById('gen-btn').disabled=false;document.getElementById('waveform').classList.remove('on');return;}if(st==='failed')throw new Error('failed');}catch(e){if(e.message==='failed')throw e;}}throw new Error('timeout');}
+function dlVid(){if(!videoUrl)return;const a=document.createElement('a');a.href=videoUrl;a.download='avatar.mp4';a.target='_blank';a.click();}
+function resetVid(){document.getElementById('vid-result').classList.remove('show');document.getElementById('prog-wrap').classList.remove('show');document.getElementById('ta').value='';}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function showProg(msg,val){document.getElementById('prog-wrap').classList.add('show');document.getElementById('prog-lbl').textContent=msg;document.getElementById('prog-fill').style.width=val+'%';}
+function hideProg(){document.getElementById('prog-wrap').classList.remove('show');}
+function showErr(msg){const b=document.getElementById('err-box');b.textContent=msg;b.className='err-box'+(msg?' show':'');}
+setLang('he');buildBgs();updBg();loadAvatars();
+</script>
+</body>
+</html>
